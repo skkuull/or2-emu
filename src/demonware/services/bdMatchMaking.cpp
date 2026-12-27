@@ -21,8 +21,10 @@ namespace demonware
 
 		constexpr size_t session_id_size = 8;
 		constexpr size_t session_key_size = 16;
-		// The client's result holder has room for this many sessions.
+		// The most sessions one search returns, whatever the client asks for.
 		constexpr size_t max_results = 50;
+		// A search parameter the player left at "any".
+		constexpr int32_t any_value = 0x7FFFFFFF;
 		// Names are read back into 16-character fields.
 		constexpr size_t max_name_length = 16;
 
@@ -252,23 +254,52 @@ namespace demonware
 		send_empty_list_reply(connection, t);
 	}
 
+	// [byte] [int32 query ID] [int32 most results] [13 x int32 search parameters]
 	void bdMatchMaking::find_sessions(stream_connection& connection, const lobby_session& session, task& t)
 	{
-		// The search filter (the game's minimum and wanted settings) is not applied yet: every open
-		// session of another player is returned, and the game sorts out what it shows.
-		console::debug("[bdMatchMaking] '%s' searches. Filter:\n%s", session.username.c_str(),
-		               t.params.describe().c_str());
+		int32_t query_id{}, wanted{};
+		std::array<int32_t, 13> parameters{};
+		if (!skip_leading_byte(t) || !t.params.read_int32(query_id) || !t.params.read_int32(wanted) ||
+			!std::ranges::all_of(parameters, [&](int32_t& value) { return t.params.read_int32(value); }))
+		{
+			console::warn("[bdMatchMaking] '%s': malformed search", session.username.c_str());
+			send_task_reply(connection, t, 1);
+			return;
+		}
+
+		// The search parameters are not applied yet: what each one matches against is up to the
+		// game's query, which only the original servers had. Every open session of another player
+		// is returned, and the game sorts out what it shows.
+		std::string chosen{};
+		for (size_t i = 0; i < parameters.size(); ++i)
+		{
+			if (parameters[i] != any_value)
+			{
+				char text[32]{};
+				std::snprintf(text, sizeof(text), " [%zu]=%d", i, parameters[i]);
+				chosen += text;
+			}
+		}
+
+		const auto limit = std::min(max_results, static_cast<size_t>(std::max(wanted, 0)));
 
 		std::vector<const session_description*> found{};
 		for (const auto& [id, hosted] : sessions_)
 		{
-			if (hosted.owner != session.connection_id && found.size() < max_results)
+			if (found.size() >= limit)
+			{
+				break;
+			}
+
+			if (hosted.owner != session.connection_id)
 			{
 				found.push_back(&hosted.description);
 			}
 		}
 
-		console::info("[bdMatchMaking] '%s' searched: %zu session(s) found", session.username.c_str(), found.size());
+		console::info("[bdMatchMaking] '%s' searched (query %d, up to %d%s%s): %zu session(s) found",
+		              session.username.c_str(), query_id, wanted, chosen.empty() ? "" : ", set:", chosen.c_str(),
+		              found.size());
 
 		send_task_reply(connection, t, no_error, [&](bit_buffer& reply)
 		{

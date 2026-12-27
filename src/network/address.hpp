@@ -22,6 +22,6 @@ namespace network
 		bool operator==(const address& obj) const;
 
 	private:
-		sockaddr_in address_{AF_INET};
+		sockaddr_in address_{.sin_family = AF_INET, .sin_port = 0, .sin_addr = {}, .sin_zero = {}};
 	};
 }

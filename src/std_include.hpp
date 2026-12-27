@@ -61,7 +61,9 @@
 #include <utility>
 #include <vector>
 
+#ifndef LTM_DESC
 #define LTM_DESC
+#endif
 #include <tomcrypt.h>
 
 using namespace std::literals;

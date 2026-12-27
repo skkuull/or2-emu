@@ -12,6 +12,7 @@ namespace demonware
 		enum task_id : uint8_t
 		{
 			upload = 1,
+			remove = 4,
 		};
 
 		constexpr size_t max_file_name_length = 0x80;
@@ -52,16 +53,24 @@ namespace demonware
 		case upload:
 			upload_file(connection, session, t);
 			return true;
+		case remove:
+			remove_file(connection, session, t);
+			return true;
 		default:
 			return false;
 		}
 	}
 
-	std::filesystem::path bdStorage::get_path(const uint64_t owner, const std::string& name) const
+	std::filesystem::path bdStorage::get_folder(const uint64_t owner) const
 	{
 		char owner_text[17]{};
 		std::snprintf(owner_text, sizeof(owner_text), "%016llX", static_cast<unsigned long long>(owner));
-		return folder_ / owner_text / name;
+		return folder_ / owner_text;
+	}
+
+	std::filesystem::path bdStorage::get_path(const uint64_t owner, const std::string& name) const
+	{
+		return get_folder(owner) / name;
 	}
 
 	// [byte] [bool publisher-owned] [string name] [bool private] [blob data]
@@ -109,5 +118,34 @@ namespace demonware
 		{
 			reply.write_uint64(file_id);
 		}, t.id);
+	}
+
+	// [byte] [uint64 file ID]. Only the player's own files; a file that is already gone is not an error.
+	void bdStorage::remove_file(stream_connection& connection, const lobby_session& session, task& t) const
+	{
+		uint8_t unused{};
+		uint64_t file_id{};
+		if (!t.params.read_uint8(unused) || !t.params.read_uint64(file_id))
+		{
+			console::warn("[bdStorage] '%s': malformed remove", session.username.c_str());
+			send_task_reply(connection, t, 1);
+			return;
+		}
+
+		std::error_code ec{};
+		for (const auto& entry : std::filesystem::directory_iterator(get_folder(session.user_id), ec))
+		{
+			const auto name = entry.path().filename().string();
+			if (!entry.is_regular_file(ec) || get_file_id(session.user_id, name) != file_id)
+			{
+				continue;
+			}
+
+			std::filesystem::remove(entry.path(), ec);
+			console::info("[bdStorage] '%s' removed '%s'", session.username.c_str(), name.c_str());
+			break;
+		}
+
+		send_empty_list_reply(connection, t);
 	}
 }
