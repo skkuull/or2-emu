@@ -34,7 +34,7 @@ namespace demonware
 		bool receive(std::optional<message>& msg);
 
 		void send(uint8_t type, std::string_view payload, bool encrypt);
-		// Bytes outside any frame (the client's raw hello of later SDKs).
+		// Bytes outside any frame.
 		void send_raw(std::string_view data) const;
 
 	private:

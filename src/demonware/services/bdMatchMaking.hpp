@@ -20,7 +20,7 @@ namespace demonware
 		void serialize(bit_buffer& buffer) const;
 	};
 
-	// The game's matchmaking (service 5 in this Demonware generation; 21 in later SDKs).
+	// The game's matchmaking (service 5).
 	class bdMatchMaking final : public service
 	{
 	public:

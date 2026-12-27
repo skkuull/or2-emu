@@ -14,8 +14,8 @@ namespace demonware
 		{
 			create = 1,
 			update = 2,
-			get_by_id = 3,
-			remove = 4,
+			remove = 3,
+			get_by_id = 4,
 			find = 5,
 		};
 
