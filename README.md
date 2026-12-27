@@ -111,6 +111,11 @@ example, in `hosts`:
 Players who host races need the game's own ports reachable too: forward **UDP 41455–41457** to
 the hosting PC or console. OutRun2006Tweaks and OR2-Mod try to open them with UPnP.
 
+## License
+
+or2-emu is released under the [MIT License](LICENSE). You can use, change and share it, as long
+as the copyright notice and the license text stay with every copy.
+
 ### Disclaimer
 
 This software has been created purely for the purposes of academic research. It is not intended to be used to attack other systems. Project maintainers are not responsible or liable for misuse of the software. Use responsibly. Also, this goes over that this repo does not provide any kind of files shipped from the original game. All code provided here is purely made without the help of any leaked code, or any of that sort. OutRun is a trademark of SEGA. This project is not affiliated with SEGA or Demonware.
