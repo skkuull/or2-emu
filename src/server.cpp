@@ -7,6 +7,8 @@
 #include <demonware/services/bdProfiles.hpp>
 #include <demonware/services/bdFriends.hpp>
 #include <demonware/services/bdMessaging.hpp>
+#include <demonware/services/bdStats.hpp>
+#include <demonware/services/bdStorage.hpp>
 
 server::server(server_options options)
 	: options_(std::move(options)),
@@ -17,6 +19,8 @@ server::server(server_options options)
 	lobby_.register_service(std::make_unique<demonware::bdProfiles>());
 	lobby_.register_service(std::make_unique<demonware::bdFriends>());
 	lobby_.register_service(std::make_unique<demonware::bdMessaging>());
+	lobby_.register_service(std::make_unique<demonware::bdStats>(options_.data / "stats.bin"));
+	lobby_.register_service(std::make_unique<demonware::bdStorage>(options_.data / "storage"));
 
 	const network::address bind_address(options_.bind, options_.port);
 
